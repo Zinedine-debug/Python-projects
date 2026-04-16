@@ -1,0 +1,196 @@
+import random
+import time
+from colorama import Fore, Back, Style, init
+
+# Initialize colorama
+init(autoreset=True)
+
+titre = "CRYPTOGAME - JEU POUR L'APPRENTISSAGE"
+
+
+class CryptoSimulation:
+    def __init__(self, starting_balance=1000):
+        self.balance = starting_balance  # Argent de départ en CAD
+        self.crypto_balance = 0  # Combien de crypto vous possédez
+        self.crypto_price = 50000  # Prix initial d'une unité de cryptomonnaie (par exemple, Bitcoin en CAD)
+        self.auto_miner = False  # Whether the player has bought an auto miner
+        self.auto_miner_balance = 0  # Crypto mined by the auto miner
+        self.mining_difficulty = 1  # Difficulty level of mining (starts at 1)
+
+    def get_crypto_price(self):
+        # Simulate realistic fluctuations using a random walk with small percentage change
+        volatility = random.uniform(-0.02, 0.02)  # Price can change by -2% to +2%
+        price_change = self.crypto_price * volatility
+        self.crypto_price += price_change
+        # Ensure that the price doesn't go below 0
+        if self.crypto_price < 0:
+            self.crypto_price = 0
+        # Increase the difficulty, which increases price fluctuations and mining difficulty
+        self.mining_difficulty += 0.001
+        return round(self.crypto_price, 2)
+
+    def buy_auto_miner(self):
+        miner_cost = 1000  # Increased cost of the Auto-Miner in CAD
+        if self.balance >= miner_cost:
+            self.balance -= miner_cost
+            self.auto_miner = True
+            print(Fore.BLUE + "Félicitations! Vous avez acheté un Auto-Miner!" + Fore.RESET)
+        else:
+            print(Fore.RED + "Vous n'avez pas assez d'argent pour acheter un Auto-Miner." + Fore.RESET)
+
+    def auto_mine(self):
+        if self.auto_miner:
+            # Simulate mining success or failure based on mining difficulty
+            success_chance = random.uniform(0, 1) * self.mining_difficulty
+            if success_chance > 0.5:  # Let's assume higher difficulty makes mining harder
+                mined = random.uniform(0.00001, 0.0001) * self.mining_difficulty  # Crypto mined based on difficulty
+                self.auto_miner_balance += mined
+                print(Fore.BLUE + f"Auto-Miner a miné {mined:.6f} BTC." + Fore.RESET)
+            else:
+                # Mining failed
+                print(Fore.RED + "L'Auto-Miner a échoué à miner de la crypto cette fois-ci." + Fore.RESET)
+        else:
+            print(Fore.RED + "Vous n'avez pas d'Auto-Miner. Achetez-en un dans la boutique." + Fore.RESET)
+
+    def sell_auto_mined_crypto(self):
+        if self.auto_miner_balance > 0:
+            cad_received = self.auto_miner_balance * self.crypto_price
+            self.balance += cad_received
+            self.crypto_balance += self.auto_miner_balance
+            print(
+                Fore.BLUE + f"Auto-Miner a vendu {self.auto_miner_balance:.6f} BTC pour ${cad_received:.2f} CAD." + Fore.RESET)
+            self.auto_miner_balance = 0  # Reset auto-mined balance after selling
+        else:
+            print(Fore.RED + "Il n'y a pas de crypto minée par l'Auto-Miner à vendre." + Fore.RESET)
+
+    def buy_crypto(self, amount_in_cad):
+        if amount_in_cad > self.balance:
+            print(Fore.RED + "Tu n'as pas assez d'argent pour exécuter cet achat." + Fore.RESET)
+            return
+
+        crypto_to_buy = amount_in_cad / self.crypto_price
+        self.balance -= amount_in_cad
+        self.crypto_balance += crypto_to_buy
+        print(Fore.GREEN + f"Acheté {crypto_to_buy:.6f} BTC pour ${amount_in_cad} CAD." + Fore.RESET)
+
+    def sell_crypto(self, amount_in_crypto):
+        if amount_in_crypto > self.crypto_balance:
+            print(Fore.RED + "Tu n'as pas assez de crypto pour vendre." + Fore.RESET)
+            return
+
+        cad_received = amount_in_crypto * self.crypto_price
+        self.balance += cad_received
+        self.crypto_balance -= amount_in_crypto
+        print(Fore.BLUE + f"Vendu {amount_in_crypto:.6f} BTC pour ${cad_received:.2f} CAD." + Fore.RESET)
+
+    def mine_crypto(self):
+        mined = random.uniform(0.000001, 0.0001)  # Montant miné entre 0.000001 et 0.0001 BTC
+        self.crypto_balance += mined
+        print(Fore.LIGHTGREEN_EX + f"Miné {mined:.6f} BTC." + Fore.RESET)
+
+    def print_balance(self):
+        print(Fore.MAGENTA + f"Solde actuel en CAD: ${self.balance:.2f} CAD" + Fore.RESET)
+        print(Fore.MAGENTA + f"Solde actuel en Crypto: {self.crypto_balance:.6f} BTC" + Fore.RESET)
+        print(Fore.MAGENTA + f"Prix actuel en Crypto: ${self.crypto_price:.2f} CAD/BTC" + Fore.RESET)
+        print(Fore.MAGENTA + f"Crypto minée par l'Auto-Miner: {self.auto_miner_balance:.6f} BTC" + Fore.RESET)
+
+    def learn_about_crypto(self):
+        print(Fore.GREEN + f"{titre:-^150}" + Fore.RESET)
+        print("\n1. Qu'est-ce que la Cryptomonnaie ?")
+        print(Fore.LIGHTGREEN_EX +
+              "La cryptomonnaie est un type de monnaie numérique ou virtuelle qui utilise la cryptographie pour la sécurité. Elle est décentralisée, ce qui signifie qu'elle n'est contrôlée par aucun gouvernement ou institution financière." + Fore.RESET)
+
+        print("\n2. Qu'est-ce que la Blockchain ?")
+        print(Fore.LIGHTGREEN_EX +
+              "La blockchain est la technologie derrière la plupart des cryptomonnaies. C'est un registre distribué qui enregistre toutes les transactions à travers un réseau d'ordinateurs de manière sécurisée et immuable." + Fore.RESET)
+
+        print("\n3. Comment fonctionne le Minage de Cryptomonnaie ?")
+        print(Fore.LIGHTGREEN_EX +
+              "Le minage est le processus de validation des transactions et de leur ajout à la blockchain. Les mineurs utilisent des ordinateurs puissants pour résoudre des problèmes mathématiques complexes, et en retour, ils gagnent des récompenses en cryptomonnaie." + Fore.RESET)
+
+        print("\n4. Qu'est-ce qu'un Portefeuille Crypto ?")
+        print(Fore.LIGHTGREEN_EX +
+              "Un portefeuille crypto est un outil qui permet de stocker et gérer vos cryptomonnaies. Il inclut une clé publique (comme une adresse pour recevoir des cryptos) et une clé privée (utilisée pour signer des transactions)." + Fore.RESET)
+
+        print("\n5. Qu'est-ce qu'acheter et vendre de la Cryptomonnaie ?")
+        print(Fore.LIGHTGREEN_EX +
+              "Acheter de la cryptomonnaie signifie échanger votre monnaie locale (comme le CAD) contre de la cryptomonnaie (comme le BTC). Vendre implique d'échanger votre cryptomonnaie contre de la monnaie fiduciaire comme le CAD." + Fore.RESET)
+
+        print("\n6. Qu'est-ce que la Volatilité des Prix ?")
+        print(Fore.LIGHTGREEN_EX +
+              "Les cryptomonnaies sont très volatiles, ce qui signifie que leurs prix peuvent changer rapidement et de manière imprévisible. Cela rend le trading et l'investissement en cryptomonnaies plus risqués que les actifs traditionnels." + Fore.RESET)
+
+        print("\n7. Qu'est-ce que DeFi (Finance Décentralisée) ?")
+        print(Fore.LIGHTGREEN_EX +
+              "DeFi fait référence aux services financiers (comme les prêts, les emprunts et le trading) qui sont construits sur la technologie blockchain et qui ne dépendent pas d'institutions centralisées comme les banques." + Fore.RESET)
+
+    def give_tip(self):
+        """Donner un conseil en fonction du prix actuel."""
+        if self.crypto_price < 40000:
+            print(
+                Fore.GREEN + "\nConseil : Le prix des cryptos est bas ! Cela pourrait être un bon moment pour acheter." + Fore.RESET)
+        if self.crypto_price > 60000:
+            print(
+                Fore.RED + "\nConseil : Le prix des cryptos est élevé ! Cela pourrait être un bon moment pour vendre." + Fore.RESET)
+        if 40000 <= self.crypto_price <= 60000:
+            print(
+                Fore.LIGHTGREEN_EX + "\nConseil : Le prix est modéré. Vous pourriez vouloir attendre une meilleure opportunité pour acheter." + Fore.RESET)
+
+
+def start_screen():
+    """Show the start screen before the game begins."""
+    print(Fore.BLUE + f"{titre:^150}" + Fore.RESET)
+    print(Fore.BLUE + "\nAppuyez sur 'Entrée' pour commencer..." + Fore.RESET)
+    input()  # Wait for the player to press Enter before starting the game
+
+
+def main():
+    start_screen()  # Display the start screen
+
+    simulation = CryptoSimulation()
+
+    while True:
+        simulation.print_balance()
+        simulation.give_tip()  # Donner un conseil après avoir imprimé le solde
+
+        action = input(
+            Fore.BLUE + "\nQue voulez-vous faire ? (acheter, vendre, miner, apprendre, boutique, sauter, quitter) : " + Fore.RESET).lower()
+
+        if action == 'acheter':
+            amount = float(input(Fore.BLUE + "Entrez le montant à dépenser en CAD : " + Fore.RESET))
+            simulation.buy_crypto(amount)
+
+        elif action == 'vendre':
+            amount = float(input(Fore.BLUE + "Entrez le montant de BTC à vendre : " + Fore.RESET))
+            simulation.sell_crypto(amount)
+
+        elif action == 'miner':
+            simulation.mine_crypto()
+
+        elif action == 'apprendre':
+            simulation.learn_about_crypto()
+
+        elif action == 'boutique':
+            print(Fore.MAGENTA + "\nBoutique: Vous pouvez acheter un Auto-Miner pour 1000 CAD." + Fore.RESET)
+            buy_miner = input(Fore.BLUE + "Voulez-vous acheter un Auto-Miner ? (oui/non) : " + Fore.RESET).lower()
+            if buy_miner == 'oui':
+                simulation.buy_auto_miner()
+
+        elif action == 'sauter':
+            print(Fore.LIGHTGREEN_EX + "Passage à la prochaine manche...\n" + Fore.RESET)
+
+        elif action == 'quitter':
+            print(Fore.RED + "Sortie de la simulation." + Fore.RESET)
+            break
+
+        else:
+            print(Fore.RED + "Action invalide, veuillez réessayer." + Fore.RESET)
+
+        # Simuler le changement de prix et l'activité de l'auto miner
+        simulation.get_crypto_price()
+        simulation.auto_mine()  # Let the auto miner mine crypto automatically
+        time.sleep(2)  # Attendre 2 secondes avant la prochaine action
+
+
+if __name__ == "__main__":
+    main()
