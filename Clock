@@ -1,0 +1,24 @@
+import time
+import sys
+
+# Clear the screen once to start fresh
+sys.stdout.write("\033=")  # This works for Unix-like systems, clears the terminal
+
+# Print the initial header once
+sys.stdout.write("=" * 90 + "\n")
+sys.stdout.write(f"{' ' * 30}CLOCK{' ' * 30}\n")
+sys.stdout.write("=" * 90 + "\n")
+sys.stdout.flush()
+
+# Loop to keep updating the time without adding new lines
+while True:
+    # Get the current local time and date
+    current_time = time.strftime("%I:%M:%S %p", time.localtime())
+    current_date = time.strftime("%A, %B %d, %Y", time.localtime())
+
+    # Update the time without creating new lines
+    sys.stdout.write(f"\rDate: {current_date}  Time: {current_time}")
+    sys.stdout.flush()
+
+    # Wait for 1 second before updating the time
+    time.sleep(1)
