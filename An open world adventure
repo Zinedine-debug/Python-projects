@@ -1,0 +1,578 @@
+import random
+import sys
+
+# Game state
+player = {
+    "name": "",
+    "health": 100,
+    "max_health": 100,
+    "attack": 10,
+    "defense": 0,
+    "gold": 50,
+    "inventory": [],
+    "equipped_armor": None,
+    "equipped_weapon": None,
+    "bosses_defeated": [],
+    "checkpoint": "market"
+}
+
+# Market items
+MARKET_ITEMS = {
+    "1": {"name": "Leather Armor", "type": "armor", "defense": 5, "price": 20},
+    "2": {"name": "Iron Armor", "type": "armor", "defense": 15, "price": 50},
+    "3": {"name": "Steel Armor", "type": "armor", "defense": 25, "price": 100},
+    "4": {"name": "Rusty Sword", "type": "weapon", "attack": 5, "price": 15},
+    "5": {"name": "Iron Sword", "type": "weapon", "attack": 15, "price": 45},
+    "6": {"name": "Dragon Slayer", "type": "weapon", "attack": 30, "price": 120},
+    "7": {"name": "Bread", "type": "food", "heal": 20, "price": 10},
+    "8": {"name": "Roasted Chicken", "type": "food", "heal": 50, "price": 25},
+    "9": {"name": "Elixir of Life", "type": "food", "heal": 100, "price": 60},
+}
+
+# Enemies
+ENEMIES = {
+    "caves": {
+        "name": "Goblin King",
+        "health": 80,
+        "attack": 12,
+        "gold_reward": 40,
+        "minions": [
+            {"name": "Goblin Scout", "health": 25, "attack": 6, "gold_reward": 8},
+            {"name": "Goblin Warrior", "health": 40, "attack": 9, "gold_reward": 15},
+        ]
+    },
+    "mountains": {
+        "name": "Ancient Yeti",
+        "health": 120,
+        "attack": 18,
+        "gold_reward": 60,
+        "minions": [
+            {"name": "Young Yeti", "health": 35, "attack": 8, "gold_reward": 12},
+            {"name": "Frost Yeti", "health": 55, "attack": 14, "gold_reward": 20},
+        ]
+    },
+    "plains": {
+        "name": "Giant Centipede",
+        "health": 100,
+        "attack": 15,
+        "gold_reward": 50,
+        "minions": [
+            {"name": "Centipede Hatchling", "health": 20, "attack": 5, "gold_reward": 6},
+            {"name": "Venomous Centipede", "health": 45, "attack": 11, "gold_reward": 18},
+        ]
+    }
+}
+
+FINAL_BOSS = {
+    "name": "Eldrich Dragon",
+    "health": 200,
+    "attack": 25,
+    "gold_reward": 500
+}
+
+
+def clear_screen():
+    print("\n" * 2)
+
+
+def display_health_bar(current, maximum, name="Health"):
+    bar_length = 30
+    filled = int((current / maximum) * bar_length)
+    bar = "█" * filled + "░" * (bar_length - filled)
+    print(f"{name}: [{bar}] {current}/{maximum}")
+
+
+def display_player_status():
+    print("\n" + "=" * 50)
+    display_health_bar(player["health"], player["max_health"])
+    print(f"Attack: {player['attack']} | Defense: {player['defense']} | Gold: {player['gold']}")
+    if player["equipped_weapon"]:
+        print(f"Weapon: {player['equipped_weapon']['name']} (+{player['equipped_weapon']['attack']} ATK)")
+    if player["equipped_armor"]:
+        print(f"Armor: {player['equipped_armor']['name']} (+{player['equipped_armor']['defense']} DEF)")
+    print("=" * 50)
+
+
+def get_choice(options):
+    while True:
+        choice = input("\nYour choice: ").strip()
+        if choice in options:
+            return choice
+        print("Invalid choice. Try again.")
+
+
+def save_checkpoint(location):
+    player["checkpoint"] = location
+    print(f"\nCheckpoint saved: {location.title()}")
+
+
+def market():
+    while True:
+        clear_screen()
+        print("\n" + "=" * 50)
+        print("       WELCOME TO THE MARKET ")
+        print("=" * 50)
+        display_player_status()
+
+        print("\n ITEMS FOR SALE:")
+        print("-" * 40)
+        print("ARMOR:")
+        for key in ["1", "2", "3"]:
+            item = MARKET_ITEMS[key]
+            print(f"  [{key}] {item['name']} - +{item['defense']} DEF - {item['price']} gold")
+
+        print("\nWEAPONS:")
+        for key in ["4", "5", "6"]:
+            item = MARKET_ITEMS[key]
+            print(f"  [{key}] {item['name']} - +{item['attack']} ATK - {item['price']} gold")
+
+        print("\nFOOD:")
+        for key in ["7", "8", "9"]:
+            item = MARKET_ITEMS[key]
+            print(f"  [{key}] {item['name']} - +{item['heal']} HP - {item['price']} gold")
+
+        print("-" * 40)
+        print("[I] View Inventory & Equip Items")
+        print("[L] Leave Market")
+
+        choice = get_choice(["1", "2", "3", "4", "5", "6", "7", "8", "9", "i", "I", "l", "L"])
+
+        if choice.lower() == "l":
+            return
+        elif choice.lower() == "i":
+            inventory_menu()
+        else:
+            buy_item(choice)
+
+
+def buy_item(choice):
+    item = MARKET_ITEMS[choice]
+    if player["gold"] >= item["price"]:
+        player["gold"] -= item["price"]
+        if item["type"] == "food":
+            player["inventory"].append(item.copy())
+            print(f"\nPurchased {item['name']}! Added to inventory.")
+        else:
+            player["inventory"].append(item.copy())
+            print(f"\nPurchased {item['name']}!")
+        input("Press Enter to continue...")
+    else:
+        print(f"\nNot enough gold! You need {item['price']} gold.")
+        input("Press Enter to continue...")
+
+
+def inventory_menu():
+    while True:
+        clear_screen()
+        print("\n" + "=" * 50)
+        print("        INVENTORY ")
+        print("=" * 50)
+        display_player_status()
+
+        if not player["inventory"]:
+            print("\nYour inventory is empty!")
+            input("Press Enter to go back...")
+            return
+
+        print("\nYour items:")
+        for i, item in enumerate(player["inventory"], 1):
+            if item["type"] == "armor":
+                print(f"  [{i}] {item['name']} - +{item['defense']} DEF")
+            elif item["type"] == "weapon":
+                print(f"  [{i}] {item['name']} - +{item['attack']} ATK")
+            elif item["type"] == "food":
+                print(f"  [{i}] {item['name']} - +{item['heal']} HP")
+
+        print("\n[B] Go Back")
+        print("\nEnter item number to use/equip, or B to go back:")
+
+        valid_choices = [str(i) for i in range(1, len(player["inventory"]) + 1)] + ["b", "B"]
+        choice = get_choice(valid_choices)
+
+        if choice.lower() == "b":
+            return
+
+        use_item(int(choice) - 1)
+
+
+def use_item(index):
+    item = player["inventory"][index]
+
+    if item["type"] == "armor":
+        if player["equipped_armor"]:
+            player["defense"] -= player["equipped_armor"]["defense"]
+            player["inventory"].append(player["equipped_armor"])
+        player["equipped_armor"] = item
+        player["defense"] += item["defense"]
+        player["inventory"].pop(index)
+        print(f"\n Equipped {item['name']}! Defense is now {player['defense']}")
+
+    elif item["type"] == "weapon":
+        if player["equipped_weapon"]:
+            player["attack"] -= player["equipped_weapon"]["attack"]
+            player["inventory"].append(player["equipped_weapon"])
+        player["equipped_weapon"] = item
+        player["attack"] += item["attack"]
+        player["inventory"].pop(index)
+        print(f"\n Equipped {item['name']}! Attack is now {player['attack']}")
+
+    elif item["type"] == "food":
+        heal_amount = min(item["heal"], player["max_health"] - player["health"])
+        player["health"] += heal_amount
+        player["inventory"].pop(index)
+        print(f"\n Ate {item['name']}! Healed {heal_amount} HP!")
+
+    input("Press Enter to continue...")
+
+
+def combat(enemy):
+    enemy_health = enemy["health"]
+    enemy_max_health = enemy["health"]
+
+    print(f"\n A wild {enemy['name']} appears!")
+
+    while enemy_health > 0 and player["health"] > 0:
+        clear_screen()
+        print("\n" + "=" * 50)
+        print(f"        BATTLE: {enemy['name']} ️")
+        print("=" * 50)
+
+        display_health_bar(player["health"], player["max_health"], "Your HP")
+        display_health_bar(enemy_health, enemy_max_health, f"{enemy['name']}")
+
+        print("\n[1] Attack")
+        print("[2] Use Item")
+        print("[3] Try to Flee")
+
+        choice = get_choice(["1", "2", "3"])
+
+        if choice == "1":
+            damage = max(1, player["attack"] + random.randint(-3, 5))
+            enemy_health -= damage
+            print(f"\n You deal {damage} damage to {enemy['name']}!")
+
+            if enemy_health > 0:
+                enemy_damage = max(1, enemy["attack"] - player["defense"] + random.randint(-2, 3))
+                enemy_damage = max(1, enemy_damage)
+                player["health"] -= enemy_damage
+                print(f" {enemy['name']} deals {enemy_damage} damage to you!")
+
+            input("Press Enter to continue...")
+
+        elif choice == "2":
+            food_items = [(i, item) for i, item in enumerate(player["inventory"]) if item["type"] == "food"]
+            if not food_items:
+                print("\n No food items in inventory!")
+                input("Press Enter to continue...")
+                continue
+
+            print("\nFood items:")
+            for idx, (i, item) in enumerate(food_items, 1):
+                print(f"  [{idx}] {item['name']} - +{item['heal']} HP")
+            print("[0] Cancel")
+
+            valid = [str(i) for i in range(len(food_items) + 1)]
+            food_choice = get_choice(valid)
+
+            if food_choice != "0":
+                inv_index = food_items[int(food_choice) - 1][0]
+                item = player["inventory"][inv_index]
+                heal_amount = min(item["heal"], player["max_health"] - player["health"])
+                player["health"] += heal_amount
+                player["inventory"].pop(inv_index)
+                print(f"\n Ate {item['name']}! Healed {heal_amount} HP!")
+
+                enemy_damage = max(1, enemy["attack"] - player["defense"] + random.randint(-2, 3))
+                player["health"] -= enemy_damage
+                print(f" {enemy['name']} deals {enemy_damage} damage!")
+                input("Press Enter to continue...")
+
+        elif choice == "3":
+            if random.random() < 0.4:
+                print("\n You successfully fled!")
+                input("Press Enter to continue...")
+                return "fled"
+            else:
+                print("\n Couldn't escape!")
+                enemy_damage = max(1, enemy["attack"] - player["defense"] + random.randint(-2, 3))
+                player["health"] -= enemy_damage
+                print(f" {enemy['name']} deals {enemy_damage} damage!")
+                input("Press Enter to continue...")
+
+        if player["health"] <= 0:
+            return "died"
+
+    print(f"\n You defeated {enemy['name']}!")
+    player["gold"] += enemy["gold_reward"]
+    print(f" Gained {enemy['gold_reward']} gold!")
+    input("Press Enter to continue...")
+    return "won"
+
+
+def explore_area(area_name):
+    area = ENEMIES[area_name]
+    save_checkpoint(area_name)
+
+    print(f"\n You venture into the {area_name.title()}...")
+    input("Press Enter to continue...")
+
+    # Fight minions first
+    for i, minion in enumerate(area["minions"]):
+        clear_screen()
+        print(f"\n {area_name.title()} - Encounter {i + 1}/{len(area['minions'])}")
+        result = combat(minion)
+
+        if result == "died":
+            return handle_death()
+        elif result == "fled":
+            print("You retreat from the area...")
+            return "retreated"
+
+        # Checkpoint after each minion
+        if i == 0:
+            save_checkpoint(f"{area_name}_mid")
+
+    # Boss fight
+    clear_screen()
+    print(f"\n You've reached the lair of the {area['name']}!")
+    print("The boss emerges from the shadows...")
+    input("Press Enter to begin the boss fight...")
+
+    boss = {"name": area["name"], "health": area["health"], "attack": area["attack"],
+            "gold_reward": area["gold_reward"]}
+    result = combat(boss)
+
+    if result == "died":
+        return handle_death()
+    elif result == "won":
+        player["bosses_defeated"].append(area_name)
+        print(f"\n You have conquered the {area_name.title()}!")
+        return "You shall remain VICTORIOUS, {player['name']}!"
+
+    return "Retreated"
+
+
+def handle_death():
+    clear_screen()
+    print("\n" + "=" * 50)
+    print("        YOU HAVE FALLEN ")
+    print("=" * 50)
+    print("\n[1] Restart from last checkpoint")
+    print("[2] Start a new game")
+    print("[3] Quit")
+
+    choice = get_choice(["1", "2", "3"])
+
+    if choice == "1":
+        return "checkpoint"
+    elif choice == "2":
+        return "restart"
+    else:
+        print("\nThanks for playing!")
+        sys.exit()
+
+
+def load_checkpoint():
+    checkpoint = player["checkpoint"]
+    player["health"] = player["max_health"]
+
+    print(f"\n Loading checkpoint: {checkpoint.title()}")
+    print("Your health has been restored!")
+    input("Press Enter to continue...")
+
+    if checkpoint == "market":
+        return "market"
+    elif checkpoint.endswith("_mid"):
+        area = checkpoint.replace("_mid", "")
+        return area
+    else:
+        return checkpoint
+
+
+def final_boss_fight():
+    clear_screen()
+    print("\n" + "=" * 50)
+    print("        THE FINAL BATTLE... ")
+    print("=" * 50)
+    print("\nWith all three bosses defeated, a portal opens...")
+    print("You step through and face the ELDRICH DRAGON!")
+    input("Press Enter to begin the final battle...")
+
+    save_checkpoint("final_boss")
+
+    result = combat(FINAL_BOSS)
+
+    if result == "died":
+        return handle_death()
+    elif result == "won":
+        return "victory"
+    return "fled"
+
+
+def adventure_menu():
+    while True:
+        clear_screen()
+        print("\n" + "=" * 50)
+        print("        ADVENTURE AWAITS ")
+        print("=" * 50)
+        display_player_status()
+
+        print("\nBosses Defeated:", len(player["bosses_defeated"]), "/ 3")
+        for boss in player["bosses_defeated"]:
+            print(f"   {ENEMIES[boss]['name']}")
+
+        print("\nWhere would you like to go?")
+        print("-" * 40)
+
+        caves_status = "✅" if "caves" in player["bosses_defeated"] else "❌"
+        mountains_status = "✅" if "mountains" in player["bosses_defeated"] else "❌"
+        plains_status = "✅" if "plains" in player["bosses_defeated"] else "❌"
+
+        print(f"[1]  The Dark Caves {caves_status}")
+        print(f"[2]  The Frozen Mountains {mountains_status}")
+        print(f"[3]  The Wild Plains {plains_status}")
+        print("[4]  Return to Market")
+
+        if len(player["bosses_defeated"]) == 3:
+            print("[5]  Face the Final Boss!")
+
+        valid = ["1", "2", "3", "4"]
+        if len(player["bosses_defeated"]) == 3:
+            valid.append("5")
+
+        choice = get_choice(valid)
+
+        if choice == "1":
+            if "caves" in player["bosses_defeated"]:
+                print("\nYou've already conquered this area!")
+                input("Press Enter to continue...")
+            else:
+                result = explore_area("caves")
+                if result == "checkpoint":
+                    checkpoint_area = load_checkpoint()
+                    if checkpoint_area != "market" and checkpoint_area not in player["bosses_defeated"]:
+                        explore_area(checkpoint_area.replace("_mid", ""))
+                elif result == "restart":
+                    return "restart"
+
+        elif choice == "2":
+            if "mountains" in player["bosses_defeated"]:
+                print("\nYou've already conquered this area!")
+                input("Press Enter to continue...")
+            else:
+                result = explore_area("mountains")
+                if result == "checkpoint":
+                    checkpoint_area = load_checkpoint()
+                    if checkpoint_area != "market" and checkpoint_area not in player["bosses_defeated"]:
+                        explore_area(checkpoint_area.replace("_mid", ""))
+                elif result == "restart":
+                    return "restart"
+
+        elif choice == "3":
+            if "plains" in player["bosses_defeated"]:
+                print("\nYou've already conquered this area!")
+                input("Press Enter to continue...")
+            else:
+                result = explore_area("plains")
+                if result == "checkpoint":
+                    checkpoint_area = load_checkpoint()
+                    if checkpoint_area != "market" and checkpoint_area not in player["bosses_defeated"]:
+                        explore_area(checkpoint_area.replace("_mid", ""))
+                elif result == "restart":
+                    return "restart"
+
+        elif choice == "4":
+            return "market"
+
+        elif choice == "5":
+            result = final_boss_fight()
+            if result == "victory":
+                return "game_won"
+            elif result == "checkpoint":
+                load_checkpoint()
+            elif result == "restart":
+                return "restart"
+
+
+def victory_screen():
+    clear_screen()
+    print("\n" + "=" * 50)
+    print("       🎊 VICTORY! 🎊")
+    print("=" * 50)
+    print(f"""
+    Congratulations, {player['name']}!
+
+    You have defeated the Eldrich Dragon and saved the realm!
+
+    Final Stats:
+    - Bosses Defeated: 4
+    - Final Gold: {player['gold']}
+    - Final Attack: {player['attack']}
+    - Final Defense: {player['defense']}
+
+    Thank you for playing!
+    """)
+    print("=" * 50)
+    print("\n[1] Play Again")
+    print("[2] Quit")
+
+    choice = get_choice(["1", "2"])
+    return choice == "1"
+
+
+def reset_game():
+    global player
+    player = {
+        "name": "",
+        "health": 100,
+        "max_health": 100,
+        "attack": 10,
+        "defense": 0,
+        "gold": 50,
+        "inventory": [],
+        "equipped_armor": None,
+        "equipped_weapon": None,
+        "bosses_defeated": [],
+        "checkpoint": "market"
+    }
+
+
+def main():
+    while True:
+        reset_game()
+
+        clear_screen()
+        print("\n" + "=" * 50)
+        print("                REALM OF SHADOWS  ️")
+        print("            An Open World Adventure")
+        print("=" * 50)
+
+        player["name"] = input("\n Enter your hero's name: ").strip() or "Hero"
+
+        print(f"\nWelcome, {player['name']}!")
+        print("\nYour quest is to defeat the three area bosses to unlock")
+        print("the portal to the Eldrich Dragon's lair!")
+        print("\nYou can start by visiting the town market to prepare for battle!")
+        input("\nPress Enter to begin your adventure...")
+
+        current_location = "market"
+
+        while True:
+            if current_location == "market":
+                market()
+                result = adventure_menu()
+
+                if result == "market":
+                    continue
+                elif result == "game_won":
+                    if victory_screen():
+                        break
+                    else:
+                        print("\nThanks for playing!")
+                        sys.exit()
+                elif result == "restart":
+                    break
+
+
+if __name__ == "__main__":
+    main()
